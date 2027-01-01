@@ -67,7 +67,7 @@ const maat=()=>{wakker=performance.now();tel=telQ.matches;lig=!tel&&ligQ.matches
  const l=$('#lint'),d=Math.min(tel||lig?1.5:2,devicePixelRatio);l.width=vw*d;l.height=vh*d;l.getContext('2d').setTransform(d,0,0,d,0,0)}
 $$('#bureau img[src]').forEach(i=>{i.decoding='sync';i.decode?.().catch(()=>{})});maat();addEventListener('resize',maat);document.fonts?.ready.then(maat);for(const s of ['pointerdown','pointerup','click','keydown','scroll','focusin'])addEventListener(s,()=>wakker=performance.now(),{passive:true,capture:true})
 const lang=()=>$('#verhaal').offsetHeight-vh,rustT=[0,1.12,2.12,3.12,4.12,5.12,6.4],scene=()=>Math.round(clamp(scrollY/lang())*6),plek=n=>n/6*lang()
-let doelS=0,vanT=0,startT=0,duurT=1;const kiesScene=(n,nu)=>{if(n==doelS)return;dansGeluid?.pause();dans=0;if(n==6&&weerNu!=1){weerNu=1;vlok=[];toonWeer()}doelS=n;vanT=T;startT=nu;duurT=1650+300*(Math.min(4,Math.abs(rustT[n]-T))-1)}
+let doelS=0,vanT=0,startT=0,duurT=1;const kiesScene=(n,nu)=>{if(n==doelS)return;if(n!==2){document.body.classList.remove('cursor-test');const b=$('#cursor-test');if(b){b.setAttribute('aria-pressed','false');b.textContent=L('Try your cursor','Test je cursor')}}dansGeluid?.pause();dans=0;if(n==6&&weerNu!=1){weerNu=1;vlok=[];toonWeer()}doelS=n;vanT=T;startT=nu;duurT=1650+300*(Math.min(4,Math.abs(rustT[n]-T))-1)}
 const tint=['#ffd9c9','#2b3a10','#7a55ee','#ff6a45','#ffe3d0','#2f6cf0','#ffe9a6']
 // dichtbij: gewoon scrollen. Ver weg: een kleur groeit uit de knop, zodat je niet door alles heen raast
 let gaNr=0
@@ -360,7 +360,7 @@ let schenkKlaar;const schenk=()=>schenkKlaar||=[1,2,3].map(n=>{const a=new Audio
 // ---------- rest van de pagina ----------
 if(!rust&&'IntersectionObserver' in window){document.documentElement.classList.add('js');const o=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zie');o.unobserve(e.target)}}),{rootMargin:'0px 0px -12% 0px'});$$('main>section h2,main>section .groot,#download .links>*:not(h2),#venster,#toon,.stappen li,#lijst li,#uitleg,#hulp details,#beker,#koffie .knop').forEach(e=>{e.style.setProperty('--w',[...e.parentNode.children].indexOf(e)*60+'ms');e.classList.add('komt');o.observe(e)})}
 // de voet ligt onder de pagina en komt tevoorschijn
-$('footer').addEventListener('focusin',()=>scrollTo(0,document.body.scrollHeight))
+
 $$('#blokjes button').forEach((b,n)=>b.onclick=()=>{b.animate([{translate:'0 0'},{translate:'0 -70px',rotate:n%2?'14deg':'-14deg',easing:'ease-in'},{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],{duration:750,easing:'ease-out'});boven(b,[
  L('All your apps in one place.','Al je apps op één plek.'),
  L('Give your wallpaper some life.','Laat je achtergrond bewegen.'),
@@ -421,14 +421,16 @@ zetStops();addEventListener('resize',zetStops);addEventListener('load',zetStops)
 // ---------- het zwarte gat is de eerste achtergrond, en hij beweegt meteen ----------
 $('#k-muur button[data-v="gat"]')?.click()
 // telefoon: binnen het verhaal is elke veeg precies één stap (net als het scrollwiel op een Mac); daarna scroll je gewoon vrij
-if(matchMedia('(pointer:coarse)').matches){let veegX=0,veegY=null,veegT=0,stuur=null,stapDoel=0,stapTot=0
- addEventListener('touchstart',e=>{veegY=null;if(e.touches.length>1||e.target.closest('#greep,#sleepmij,[contenteditable]:focus'))return;const t=e.touches[0];veegX=t.clientX;veegY=t.clientY;veegT=performance.now();stuur=null;if(veegT>stapTot)stapDoel=scene()},{passive:true})
- addEventListener('touchmove',e=>{if(veegY==null)return;const t=e.touches[0],dx=t.clientX-veegX,dy=t.clientY-veegY
+if(matchMedia('(pointer:coarse)').matches){let veegX=0,veegY=null,veegT=0,stuur=null,stapDoel=0,stapTot=0,proberen=false
+ const cursorTest=$('#cursor-test')
+ cursorTest.onclick=()=>{proberen=cursorTest.getAttribute('aria-pressed')!=='true';cursorTest.setAttribute('aria-pressed',proberen);cursorTest.textContent=proberen?L('Stop trying','Stop met testen'):L('Try your cursor','Test je cursor');document.body.classList.toggle('cursor-test',proberen)}
+ addEventListener('touchstart',e=>{veegY=null;if(proberen&&document.body.classList.contains('cursor-test')&&doelS===2&&e.target.closest('#podium')&&!e.target.closest('button,a,.kies')){stuur='cursor';return}if(e.touches.length>1||e.target.closest('#greep,#sleepmij,[contenteditable]:focus'))return;const t=e.touches[0];veegX=t.clientX;veegY=t.clientY;veegT=performance.now();stuur=null;if(veegT>stapTot)stapDoel=scene()},{passive:true})
+ addEventListener('touchmove',e=>{if(stuur==='cursor'){const t=e.touches[0];px=t.clientX;py=t.clientY;laatst=performance.now();if(e.cancelable)e.preventDefault();return}if(veegY==null)return;const t=e.touches[0],dx=t.clientX-veegX,dy=t.clientY-veegY
   if(stuur==null){if(Math.hypot(dx,dy)<8)return;const op6=Math.abs(scrollY-lang())<=2
    // alleen verticaal vegen binnen het verhaal; vanaf de laatste stap verder naar beneden mag gewoon scrollen
    stuur=Math.abs(dy)>Math.abs(dx)&&(scrollY<lang()-2||op6&&dy>0);if(!stuur){veegY=null;return}}
   if(e.cancelable)e.preventDefault()},{passive:false})
- addEventListener('touchend',e=>{if(veegY==null||!stuur){veegY=null;return}const dy=e.changedTouches[0].clientY-veegY,snel=performance.now()-veegT<260;veegY=null
+ addEventListener('touchend',e=>{if(stuur==='cursor'){stuur=null;return}if(veegY==null||!stuur){veegY=null;return}const dy=e.changedTouches[0].clientY-veegY,snel=performance.now()-veegT<260;veegY=null
   if(Math.abs(dy)<(snel?16:40))return
   stapDoel=Math.max(0,Math.min(6,stapDoel+(dy<0?1:-1)));stapTot=performance.now()+650;scrollTo({top:plek(stapDoel),behavior:rust?'auto':'smooth'})})
  addEventListener('touchcancel',()=>veegY=null)}
