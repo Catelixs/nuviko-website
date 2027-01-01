@@ -38,7 +38,19 @@ const plop=(el,v=.7)=>rust||el.animate([{scale:v},{scale:1.12},{scale:1}],{durat
 // koppen: woord voor woord
 $$('.t h1,.t h2').forEach(h=>{let n=0;[...h.childNodes].forEach(c=>{if(c.nodeType==3&&c.data.trim()){const f=document.createDocumentFragment();c.data.split(/(\s+)/).forEach(w=>{if(!w.trim())return f.append(w);const q=document.createElement('span');q.className='wd';q.style.setProperty('--n',n++);q.textContent=w;f.append(q)});c.replaceWith(f)}else if(c.tagName=='EM'){c.style.setProperty('--n',n++);c.innerHTML=`<span>${c.innerHTML}</span>`}})})
 $$('.t .kies').forEach(k=>[...k.children].forEach((b,n)=>b.style.setProperty('--n',n)))
-let zegT;const zeg=(tekst,x,y)=>{const m=$('#zeg');m.textContent=tekst;const b=m.offsetWidth/2+14;m.style.left=clamp(x,b,innerWidth-b)+'px';m.style.top=Math.max(150,y)+'px';m.classList.remove('aan');void m.offsetWidth;m.classList.add('aan');clearTimeout(zegT);zegT=setTimeout(()=>m.classList.remove('aan'),2100)}
+let zegT
+const zeg=(tekst,x,y,bron)=>{
+ const m=$('#zeg'), zichtbaar=m.classList.contains('aan')
+ const vast=bron==='dock'&&m.dataset.bron===bron&&zichtbaar
+ if(m.textContent!==tekst)m.textContent=tekst
+ const marge=m.offsetWidth/2+14
+ m.style.left=clamp(x,marge,innerWidth-marge)+'px'
+ if(!vast)m.style.top=Math.max(150,y)+'px'
+ m.dataset.bron=bron||''
+ m.classList.add('aan')
+ clearTimeout(zegT)
+ zegT=setTimeout(()=>m.classList.remove('aan'),2100)
+}
 const boven=(el,tekst)=>{const r=el.getBoundingClientRect();zeg(tekst,r.left+r.width/2,r.top-14)}
 // camera: breedte, punt op het bureaublad (fx,fy), plek op je scherm (sx,sy), draaiing
 let vw,vh,cams;
@@ -55,7 +67,7 @@ const maat=()=>{wakker=performance.now();tel=telQ.matches;lig=!tel&&ligQ.matches
  const l=$('#lint'),d=Math.min(tel||lig?1.5:2,devicePixelRatio);l.width=vw*d;l.height=vh*d;l.getContext('2d').setTransform(d,0,0,d,0,0)}
 $$('#bureau img[src]').forEach(i=>{i.decoding='sync';i.decode?.().catch(()=>{})});maat();addEventListener('resize',maat);document.fonts?.ready.then(maat);for(const s of ['pointerdown','pointerup','click','keydown','scroll','focusin'])addEventListener(s,()=>wakker=performance.now(),{passive:true,capture:true})
 const lang=()=>$('#verhaal').offsetHeight-vh,rustT=[0,1.12,2.12,3.12,4.12,5.12,6.4],scene=()=>Math.round(clamp(scrollY/lang())*6),plek=n=>n/6*lang()
-let doelS=0,vanT=0,startT=0,duurT=1;const kiesScene=(n,nu)=>{if(n==doelS)return;if(n==6&&weerNu!=1){weerNu=1;vlok=[];toonWeer()}doelS=n;vanT=T;startT=nu;duurT=1650+300*(Math.min(4,Math.abs(rustT[n]-T))-1)}
+let doelS=0,vanT=0,startT=0,duurT=1;const kiesScene=(n,nu)=>{if(n==doelS)return;regenGeluid?.pause();dansGeluid?.pause();dans=0;if(n==6&&weerNu!=1){weerNu=1;vlok=[];toonWeer()}doelS=n;vanT=T;startT=nu;duurT=1650+300*(Math.min(4,Math.abs(rustT[n]-T))-1)}
 const tint=['#ffd9c9','#2b3a10','#7a55ee','#ff6a45','#ffe3d0','#2f6cf0','#ffe9a6']
 // dichtbij: gewoon scrollen. Ver weg: een kleur groeit uit de knop, zodat je niet door alles heen raast
 function ga(y,kl,van,n){const uit=scrollY>lang()+9,dicht=n!=null&&!uit&&Math.abs(n-doelS)<2;if(rust||dicht)return scrollTo(0,y);if(n==null&&Math.abs(y-scrollY)<vh*1.7)return scrollTo({top:y,behavior:'smooth'});const g=$('#gordijn'),b=van?.getBoundingClientRect(),x=b?b.left+b.width/2:vw/2,z=b?b.top+b.height/2:40;g.style.background=kl;g.style.visibility='visible'
@@ -69,13 +81,86 @@ const fijn=matchMedia('(pointer:fine)').matches;let dtNu=.016,kx=0,ky=0,T=0,t0=p
 // ---------- klikken ----------
 addEventListener('dragstart',e=>e.target.tagName=='IMG'&&e.preventDefault())
 document.addEventListener('click',e=>{const n=e.target.closest('[data-naar]');if(n){e.preventDefault();return naar(+n.dataset.naar,n)}
- const h=e.target.closest('a[href^="#"]');if(h&&!h.dataset.dl&&h.hash!==''&&!('dl' in h.dataset)){e.preventDefault();const d=$(h.hash),y=h.hash=='#top'?0:d.getBoundingClientRect().top+scrollY;ga(y,h.hash=='#top'?tint[0]:getComputedStyle(d).backgroundColor,h)}
+ const h=e.target.closest('a[href^="#"]');if(h&&!h.dataset.dl&&h.hash!==''&&!('dl' in h.dataset)){e.preventDefault();const d=$(h.hash),y=h.hash=='#top'?0:d.getBoundingClientRect().top+scrollY-$('#kop').getBoundingClientRect().bottom-12;ga(y,h.hash=='#top'?tint[0]:getComputedStyle(d).backgroundColor,h)}
  const dl=e.target.closest('[data-dl]');if(dl){const m=$('#melding'),mac=/Mac/.test(navigator.platform)&&navigator.maxTouchPoints<2;if(mac){m.textContent=L('Your download is starting. Here is how to install it.','De download start. Zo zet je hem erop.');ga($('#veilig').getBoundingClientRect().top+scrollY,'#d9ecff',dl)}else{e.preventDefault();m.textContent=L('The apps are for the Mac. Open this page there.','De apps zijn voor de Mac. Open deze pagina daar.')}m.classList.add('aan');setTimeout(()=>m.classList.remove('aan'),4200)}})
-addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;laatst=performance.now();if(greep)schuif(e)})
-let kNu=0,greepX=0;const schuif=e=>{const r=$('#scherm').getBoundingClientRect();gekozen=clamp((e.clientX-greepX-r.left)/r.width,.03,1.03)}
-$('#greep').addEventListener('pointerdown',e=>{e.preventDefault();const r=$('#scherm').getBoundingClientRect();greepX=e.clientX-r.left-kNu*r.width;greep=1;$('#greep').setPointerCapture(e.pointerId);schuif(e)});$('#greep').addEventListener('keydown',e=>{const s={ArrowLeft:-.05,ArrowRight:.05}[e.key];if(s){e.preventDefault();gekozen=clamp(kNu+s,.03,1.03)}})
-$('#podium').addEventListener('pointerdown',e=>{if(e.target.closest('a,button,.w,.dock'))return;const r=$('#podium').getBoundingClientRect();px=e.clientX;py=e.clientY;laatst=performance.now();if(doelS==2&&Math.abs(T-2.12)<.4)knal(px,py-r.top);else ringen.push([e.clientX,e.clientY-r.top,performance.now()]);});for(const s of ['pointerup','pointercancel'])addEventListener(s,()=>greep=null);document.documentElement.addEventListener('pointerleave',()=>px=-1)
-const kies=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset)})
+addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;laatst=performance.now();if(greep===e.pointerId)schuif(e)})
+const geluidKnop=$('#geluid')
+let geluidAan=true, actiefGeluid, regenGeluid, dansGeluid
+try{geluidAan=localStorage.getItem('nuviko-geluid')!=='uit'}catch{}
+geluidKnop.setAttribute('aria-pressed',geluidAan)
+geluidKnop.onclick=()=>{
+ geluidAan=!geluidAan
+ geluidKnop.setAttribute('aria-pressed',geluidAan)
+ if(!geluidAan){actiefGeluid?.pause();regenGeluid?.pause();dansGeluid?.pause()}
+ try{localStorage.setItem('nuviko-geluid',geluidAan?'aan':'uit')}catch{}
+}
+const laatsteVariant={}
+function variant(groep){
+ const opties=[1,2].filter(n=>n!==laatsteVariant[groep])
+ const keuze=opties[Math.floor(Math.random()*opties.length)]
+ laatsteVariant[groep]=keuze
+ return groep+'-'+keuze
+}
+function speelGeluid(naam){
+ if(!geluidAan||document.hidden)return
+ actiefGeluid?.pause()
+ actiefGeluid=new Audio('b/geluid/'+naam+'.mp3')
+ actiefGeluid.play().catch(()=>{})
+}
+function speelRegen(){
+ if(!geluidAan||document.hidden)return
+ regenGeluid?.pause()
+ regenGeluid=new Audio('b/geluid/regen.mp3')
+ regenGeluid.play().catch(()=>{})
+}
+document.addEventListener('click',e=>{
+ if(!e.isTrusted)return
+ const knop=e.target.closest('button:not([disabled]), a.knop')
+ if(knop&&!knop.closest('#geluid,#zet,#widgets,#dock'))speelGeluid(variant('knop'))
+})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){actiefGeluid?.pause();regenGeluid?.pause();dansGeluid?.pause()}
+})
+let kNu=0, greepX=0, klikAnimatie
+const schuif=e=>{
+ const r=$('#scherm').getBoundingClientRect()
+ gekozen=clamp((e.clientX-greepX-r.left)/r.width)
+}
+const schuifknop=$('#greep')
+schuifknop.addEventListener('pointerdown',e=>{
+ if(e.button!==0||greep!==null)return
+ e.preventDefault()
+ cancelAnimationFrame(klikAnimatie)
+ const r=$('#scherm').getBoundingClientRect()
+ greepX=e.clientX-r.left-kNu*r.width
+ greep=e.pointerId
+ schuifknop.setPointerCapture(e.pointerId)
+ schuif(e)
+})
+schuifknop.addEventListener('pointerup',e=>{
+ if(greep!==e.pointerId)return
+ schuif(e)
+ const van=gekozen, grens=Math.min(.04,12/$('#scherm').getBoundingClientRect().width)
+ const doel=van<=grens?0:van>=1-grens?1:van
+ if(doel===van||rust){gekozen=doel;return}
+ const start=performance.now()
+ const vastklik=nu=>{
+  const voortgang=clamp((nu-start)/140)
+  gekozen=mix(van,doel,1-(1-voortgang)**3)
+  wakker=nu
+  if(voortgang<1)klikAnimatie=requestAnimationFrame(vastklik)
+ }
+ klikAnimatie=requestAnimationFrame(vastklik)
+})
+schuifknop.addEventListener('keydown',e=>{
+ const stap={ArrowLeft:-.05,ArrowRight:.05}[e.key]
+ if(!stap&&e.key!=='Home'&&e.key!=='End')return
+ e.preventDefault()
+ cancelAnimationFrame(klikAnimatie)
+ gekozen=e.key==='Home'?0:e.key==='End'?1:clamp((gekozen??kNu)+stap)
+})
+$('#podium').addEventListener('pointerdown',e=>{if(e.target.closest('a,button,.w,.dock,#greep'))return;const r=$('#podium').getBoundingClientRect();px=e.clientX;py=e.clientY;laatst=performance.now();if(doelS==2&&Math.abs(T-2.12)<.4)knal(px,py-r.top);else ringen.push([e.clientX,e.clientY-r.top,performance.now()]);});for(const s of ['pointerup','pointercancel'])addEventListener(s,e=>{if(greep===e.pointerId)greep=null});document.documentElement.addEventListener('pointerleave',()=>px=-1)
+const kies=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));f(b.dataset,e)})
 kies('#k-muur',d=>{film=d.v;const f=$('#film');if(film){f.poster=`b/${film}.jpg`;f.src=`b/${film}${tel||lig?'-tel':''}.mp4`;f.style.opacity=1;if(!rust)f.play()}else{f.style.opacity=0;f.pause()}$('#uilvoor').style.opacity=film?0:1})
 let soort='ster',dik=19;kies('#k-muis',d=>{const c=cursors[d.i];$('#muis').src=`b/muis-${c[0]}.webp`;cursorNu(c[0]);kleur=c[2];soort=c[3];dik=c[4]||19;pad=[];vonken=[]})
 // het vriendje staat op bij echte afstand, remt af bij aankomst en valt na een tijdje in slaap
@@ -96,17 +181,50 @@ function buddy(x,nu,dt,aan){const b=buds[d2.i],m=maatB(),dx=(tel?mx:Math.max(mx,
  if(b[6]&&d2.loopt)x.rotate((d2.links?-1:1)*Math.atan2(d2.vy,Math.max(Math.abs(d2.vx),1))*b[6]*Math.min(Math.hypot(d2.vx,d2.vy)/200,1));if(d2.links)x.scale(-1,1)
  x.imageSmoothingEnabled=b[2]==160;x.drawImage(p,Math.floor(d2.beeld)*b[2],stem*b[2],b[2],b[2],-m/2,-m/2,m,m);x.restore()}
 kies('#k-dock',d=>{$('#dock').style.setProperty('--d1',docks[d.i][1]);$('#dock').style.setProperty('--d2',docks[d.i][2])})
+let klokBreedte=0;
+new ResizeObserver(([entry])=>{klokBreedte=entry.contentRect.width;wakker=performance.now()}).observe($('#klok'));
 const letters=['','dun','rond','type'];let klokZelf=0;const letterWissel=()=>{klokNr=(klokNr+1)%4;wissel($('#klok'),()=>$('#klok').className=letters[klokNr])};$('#klok').onclick=()=>{klokZelf=1;letterWissel()};if(!rust)setInterval(()=>{if(!klokZelf&&!document.hidden&&doelS<2&&Math.abs(T-rustT[doelS])<.02&&scrollY<vh*3)letterWissel()},5500)
 $('#uil').onclick=e=>{if(T>5.5)return;zeg(L('Hoo.','Oehoe.'),e.clientX,e.clientY-20)}
 const muren=['paars','warm','zand','blauw','groen'];$$('.muur').forEach(m=>m.onclick=e=>{if(m.bezig)return;muurNr=muren.indexOf((m.src||m.dataset.src).match(/w-(\w+)/)[1]);const nw=`b/w-${muren[(muurNr+1)%5]}.webp`;if(rust){m.src=nw;return}
  const q=new DOMPoint(e.clientX||vw/2,(e.clientY||vh*.8)-$('#podium').getBoundingClientRect().top).matrixTransform(new DOMMatrix($('#bureau').style.transform).inverse()),g=tel||lig?(q.x+=BW,q.y+=BH,7000):3800,d=document.createElement('img');d.className='muur over';d.decoding='sync';d.src=nw;m.bezig=1;m.after(d);d.decode().catch(()=>{}).then(()=>d.animate([{clipPath:`circle(0px at ${q.x}px ${q.y}px)`},{clipPath:`circle(${g}px at ${q.x}px ${q.y}px)`}],{duration:900,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}).onfinish=()=>{m.src=nw;m.decode().catch(()=>{}).then(()=>{d.remove();m.bezig=0})})})
-let hoek=0;const draai=()=>{hoek+=1080+Math.random()*720;$('#rad .draai').style.transform=`rotate(${hoek}deg)`;const h=hoek;setTimeout(()=>{if(h==hoek)boven($('#rad'),eten[Math.floor(((360-h%360)%360)/60)]+'!')},rust?100:3250)};$('#zet').onclick=draai
-const klik={rad:draai,focus:t=>{if(t.closest('[data-terug]')){focusRest=1500;focusAan=0}else{focusAan^=1;if(focusAan)focusRest--}toonFocus()},weer:()=>{weerNu=(weerNu+1)%4;weerAan=1;vlok=[];wissel($('#weer>div'),toonWeer)},gewoontes:t=>{const b=t.closest('[data-g]');if(b){gew[b.dataset.g].aan^=1;toonGew();plop($(`[data-g="${b.dataset.g}"] i`));plop($(`[data-g="${b.dataset.g}"] em`),1.5)}},briefje:()=>{const b=$('#briefje div');b.focus();getSelection().selectAllChildren(b);getSelection().collapseToEnd()}}
-$$('.w').forEach(w=>{w.dx=w.dy=0;w.onclick=e=>{if(e.detail==0&&w.id!='briefje')klik[w.id]?.(e.target)}
- w.onpointerdown=e=>{if(e.button||document.activeElement==e.target&&e.target.isContentEditable)return;e.preventDefault();e.stopPropagation();const doelwit=e.target,x=e.clientX-w.dx*S,y=e.clientY-w.dy*S,x0=e.clientX,y0=e.clientY;let ver=0;w.classList.add('pak');w.setPointerCapture(e.pointerId);w.onpointermove=m=>{ver=Math.max(ver,Math.hypot(m.clientX-x0,m.clientY-y0));if(ver>4){w.dx=(m.clientX-x)/S;w.dy=(m.clientY-y)/S}};w.onpointercancel=w.onpointerup=u=>{w.classList.remove('pak');w.onpointermove=w.onpointerup=null;if(u.type=='pointerup'&&ver<=4)klik[w.id]?.(doelwit)}}})
-let eigenOpen=0,open=0;const nietOpen=[L('It said: do not open.','Er stond: niet openen.'),L('Really. Do not.','Echt niet doen.'),L('Fine. It was empty.','Goed dan. Er zat niks in.')];$$('#mappen .map').forEach((m,i)=>m.onclick=()=>{if(i==4&&T>3.5&&T<5&&!eigenOpen){eigenOpen=1;return}eigen[i]=eigen[i]%12+1;if(eigen[i]==7)eigen[i]=8;if(i==4)boven(m,nietOpen[Math.min(2,open++)]);const p=m.firstChild;p.src=`b/f${eigen[i]}.webp`;p.animate([{scale:.8},{scale:1.12},{scale:1}],{duration:380,easing:'ease-out'})})
+let hoek=0
+const draai=(t,handeling=false)=>{
+ const zelfDraai=t?.isTrusted||handeling
+ if(zelfDraai)speelGeluid(rust?variant('knop'):'rad')
+ hoek+=1080+Math.random()*720
+ $('#rad .draai').style.transform=`rotate(${hoek}deg)`
+ const h=hoek, beginScene=doelS
+ setTimeout(()=>{
+  if(h!==hoek||doelS!==beginScene)return
+  boven($('#rad'),eten[Math.floor(((360-h%360)%360)/60)]+'!')
+  if(zelfDraai)speelGeluid('winst')
+ },rust?100:3250)
+}
+$('#zet').onclick=draai
+const klik={rad:draai,focus:t=>{if(t.closest('[data-terug]')){focusRest=1500;focusAan=0}else{focusAan^=1;if(focusAan)focusRest--}toonFocus()},weer:(_t,handeling)=>{weerNu=(weerNu+1)%4;if(weerNu===2&&handeling)speelRegen();else regenGeluid?.pause();weerAan=1;vlok=[];wissel($('#weer>div'),toonWeer)},gewoontes:t=>{const b=t.closest('[data-g]');if(b){gew[b.dataset.g].aan^=1;toonGew();plop($(`[data-g="${b.dataset.g}"] i`));plop($(`[data-g="${b.dataset.g}"] em`),1.5)}},briefje:()=>{const b=$('#briefje div');b.focus();getSelection().selectAllChildren(b);getSelection().collapseToEnd()}}
+$$('.w').forEach(w=>{w.dx=w.dy=0;w.onclick=e=>{if(e.detail==0&&w.id!='briefje')klik[w.id]?.(e.target,e.isTrusted)}
+ w.onpointerdown=e=>{if(e.button||document.activeElement==e.target&&e.target.isContentEditable)return;e.preventDefault();e.stopPropagation();const doelwit=e.target,x=e.clientX-w.dx*S,y=e.clientY-w.dy*S,x0=e.clientX,y0=e.clientY;let ver=0;w.classList.add('pak');w.setPointerCapture(e.pointerId);w.onpointermove=m=>{ver=Math.max(ver,Math.hypot(m.clientX-x0,m.clientY-y0));if(ver>4){w.dx=(m.clientX-x)/S;w.dy=(m.clientY-y)/S}};w.onpointercancel=w.onpointerup=u=>{w.classList.remove('pak');w.onpointermove=w.onpointerup=null;if(u.type=='pointerup'&&ver<=4)klik[w.id]?.(doelwit,u.isTrusted)}}})
+let eigenOpen=0,open=0;const nietOpen=[L('It said: do not open.','Er stond: niet openen.'),L('Really. Do not.','Echt niet doen.'),L('Fine. It was empty.','Goed dan. Er zat niks in.')];$$('#mappen .map').forEach((m,i)=>m.onclick=e=>{if(i==4&&T>3.5&&T<5&&!eigenOpen){eigenOpen=1;return}eigen[i]=eigen[i]%12+1;if(eigen[i]==7)eigen[i]=8;if(i==4)boven(m,nietOpen[Math.min(2,open++)]);const p=m.firstChild;p.src=`b/f${eigen[i]}.webp`;p.animate([{scale:.8},{scale:1.12},{scale:1}],{duration:380,easing:'ease-out'})})
 const praat=[L('I was always here.','Ik was er altijd al.'),L('No trackers spotted.','Geen trackers gezien.'),L('Zero unread. Dream on.','Nul ongelezen. Droom maar.'),()=>new Date().toLocaleDateString(LT,{weekday:'long',day:'numeric',month:'long'}),L('Another photo, then?','Andere foto dan maar?'),L('And dance!','En dansen!'),L('Milk. Bread. One more app.','Melk. Brood. Nog een app.'),L('You are here.','Je bent hier.')]
-$('#dock').onclick=e=>{const q=e.target.closest('img');if(!q)return;const i=+q.dataset.i;q.hop=performance.now();const p=praat[i],b=q.getBoundingClientRect();zeg(typeof p=='function'?p():p,b.left+b.width/2,b.top-b.height*.55);if(i==4)$$('.muur:not(.over)').filter(x=>x.style.visibility=='visible').pop()?.onclick(e);if(i==5)dans=performance.now()+5000}
+const dockElement=$('#dock')
+const dansDuur=5000
+dockElement.onclick=e=>{
+ const icoon=e.target.closest('img')
+ if(!icoon)return
+ const i=+icoon.dataset.i, nu=performance.now()
+ if(i===5){
+  if(nu<dans)return
+  dans=nu+dansDuur
+  if(e.isTrusted&&geluidAan&&!document.hidden){
+   dansGeluid=new Audio('b/geluid/dans.mp3')
+   dansGeluid.play().catch(()=>{})
+  }
+ }else if(e.isTrusted)speelGeluid(variant('dock'))
+ icoon.hop=nu
+ const r=dockElement.getBoundingClientRect(), tekst=praat[i]
+ zeg(typeof tekst==='function'?tekst():tekst,r.left+r.width/2,r.top-16,'dock')
+ if(i===4)$$('.muur:not(.over)').filter(m=>m.style.visibility==='visible').pop()?.onclick(e)
+}
 const balk=[()=>L('That is me.','Dat ben ik.'),()=>{klik.briefje();return L('Type away on your note.','Typ maar op je briefje.')},()=>{$$('.w').forEach(w=>w.dx=w.dy=0);return L('All tidy again.','Alles weer netjes.')},()=>{const k=$$('#k-muur button');k[(k.findIndex(x=>x.ariaPressed=='true')+1)%k.length].click();return L('Another wallpaper.','Andere achtergrond.')},()=>L('The sun must be out there.','Buiten schijnt vast de zon.')]
 $$('#echt>*').forEach((b,i)=>b.onclick=e=>zeg(balk[i]?balk[i]():L('Time for coffee?','Tijd voor koffie?'),e.clientX,e.clientY+70))
 const tijd=()=>{const d=new Date;$('#klok').textContent=$('.uur').textContent=d.toLocaleTimeString(LT,{hour:'2-digit',minute:'2-digit'});$$('.tijd').forEach(x=>x.textContent=d.toLocaleDateString(LT,{weekday:'short',day:'numeric',month:'short'})+'  '+$('#klok').textContent)};tijd();setInterval(tijd,5000)
@@ -130,7 +248,12 @@ function beeld(nu){requestAnimationFrame(beeld);const dt=Math.min(.05,(nu-oud)/1
  $$('.muur').forEach(m=>{const n=+m.dataset.m,p=glad(T,n-.46,n-.06);m.style.visibility=p?'visible':'hidden';if(p)m.style.clipPath=p>=1?'none':R0(n,p)})
  const eind=glad(T,5.5,5.88),L=$('#levend');L.style.visibility=T>2.02?'hidden':'';const Z=$('#anime');Z.style.visibility=T>5.4?'visible':'hidden';Z.style.clipPath=T>5.4&&eind<1?R0(6,eind):'none';Z.classList.toggle('leeft',T>5.4&&!rust)
  // de klok hangt stil; alleen op een telefoon schuift hij mee zodat hij in beeld past
- const her=T>5?0:glad(T,.25,.95)*(1-glad(T,1.25,1.7)),kl=$('#klok').style;if(tel){kl.top=mix(17.5,11,her)+'%';kl.left=mix(58,72,her)+'%';kl.transform=`translateX(-50%) scale(${mix(1,.62,her)})`}else{kl.top='12.5%';kl.left=kl.transform=''}
+ const her=T>5?0:glad(T,.25,.95)*(1-glad(T,1.25,1.7)),kl=$('#klok').style;if(tel){const left=mix(58,72,her)/100,zoom=mix(1,.62,her);
+ const breed=klokBreedte*S, marge=16;
+ const schaal=Math.min(zoom,(vw-2*marge)/Math.max(1,breed));
+ const halveBreedte=breed*schaal/2, geschatMidden=c[3]*vw-kx*(i?9:16)+(left-c[1])*BW*S;
+ const midden=clamp(geschatMidden,marge+halveBreedte,vw-marge-halveBreedte);
+ kl.top=mix(17.5,11,her)+'%';kl.left=(left+(midden-geschatMidden)/(BW*S))*100+'%';kl.transform=`translateX(-50%) scale(${schaal})`}else{kl.top='12.5%';kl.left=kl.transform=''}
  const veert=(o,aan,van,naarY)=>{if(o.p==null){o.p=aan&&(rust||test)?0:van;o.v=0}if(aan&&!o.aan&&Math.abs(o.p)>=.99){o.p=van;o.v=0}o.aan=aan;if(rust){o.p=aan?0:van;return}const doelp=aan?0:naarY;for(let z=0;z<2;z++){o.v+=((doelp-o.p)*(aan?150:70)-o.v*(aan?17:13))*dt/2;o.p+=o.v*dt/2}if(!aan&&Math.abs(o.p)>1){o.p=naarY;o.v=0}}
  $$('.w').forEach((w,n)=>{veert(w,doelS==0?intro>.3+n*.07&&af<.5:doelS==3?af<.5-n*.045:doelS==6?af<.6-n*.03:!!w.aan&&sinds<n*45,-1,1);w.style.transform=`translate(${w.dx}px,${w.dy+w.p*BH}px) rotate(${(w.id=='briefje'?-3:0)+w.p*(n%2?14:-14)}deg)`;w.style.visibility=Math.abs(w.p)>=.99?'hidden':''})
  const M=$('#mappen');M.classList.toggle('donker',T>3.4&&T<4.9);[...M.children].forEach((m,n)=>{veert(m,doelS==0?af<.5:doelS==4?af<.55-n*.04:doelS==6?af<.6-n*.03:!!m.aan&&sinds<n*45,1,1);m.style.transform=`translateY(${m.p*900}px)`;m.style.visibility=Math.abs(m.p)>=.99?'hidden':''})
@@ -138,8 +261,16 @@ function beeld(nu){requestAnimationFrame(beeld);const dt=Math.min(.05,(nu-oud)/1
  const D=$('#dock');D.style.opacity=T<3?1-glad(T,.45,.85):glad(T,4.3,4.8);const r=D.getBoundingClientRect(),dicht=T<5.6&&px>=0&&nu-laatst<2500&&py>r.top-60&&py<r.bottom+40,ronde=(sinds-duurT-300)%8500/3400
  const golf=doelS==5&&af<.05&&!rust&&ronde>0&&ronde<1,muisx=dicht?px:r.left+r.width*mix(-.15,1.15,golf?glad(ronde,0,1):0);let som=0
  const iconen=[...D.children];iconen.forEach(q=>{const cx=r.left+(q.offsetLeft+q.offsetWidth/2)*S,a=dicht||golf?Math.exp(-Math.pow((muisx-cx)/(190*S),2)):0;q.z=(q.z||0)+(a-(q.z||0))*(1-Math.exp(-dt*11));if(q.z<.002)q.z=0;q.br=q.z*60;som+=q.br})
- let voor=0;iconen.forEach((q,n)=>{const x=voor+q.br/2-som/2;voor+=q.br;const h=(nu-(q.hop||-9e3))/900,hop=h<1?Math.abs(Math.sin(h*Math.PI*2))*(1-h)*52:0,dn=nu<dans?Math.max(0,Math.sin(nu/170-n*.75))*18*Math.min(1,(dans-nu)/500):0;q.style.transform=`translate(${x}px,${-hop-dn}px) scale(${1+q.z*.39})`});D.style.setProperty('--m',som/2+'px')
- const K=gekozen!=null&&T>5.9?gekozen:T<1?mix(1.06,0,glad(intro,.05,.75)):T>5.86?mix(0,.45,glad(T,5.98,6.35)):0;kNu=K;$('#bureau').style.setProperty('--k',K*100+'%');{const g=$('#greep'),o=T>5.95;if(g.o!==o){g.o=o;g.style.pointerEvents=o?'auto':'none';g.tabIndex=o?0:-1}if(o)g.setAttribute('aria-valuenow',Math.round(clamp(K)*100))}$('#saai').style.visibility=K>.001?'visible':'hidden';$('#greep').style.opacity=T>5.98?glad(T,5.98,6.1):0
+ let voor=0;iconen.forEach((q,n)=>{const x=voor+q.br/2-som/2;voor+=q.br;const h=(nu-(q.hop||-9e3))/900,hop=h<1?Math.abs(Math.sin(h*Math.PI*2))*(1-h)*52:0,dn=nu<dans?Math.max(0,Math.sin((nu-(dans-dansDuur))/170-n*.75))*18*Math.min(1,(dans-nu)/500):0;q.style.transform=`translate(${x}px,${-hop-dn}px) scale(${1+q.z*.39})`});D.style.setProperty('--m',som/2+'px')
+ const K=gekozen!=null&&T>5.9?gekozen:T<1?mix(1,0,glad(intro,.05,.75)):T>5.86?mix(0,.45,glad(T,5.98,6.35)):0;kNu=K;$('#bureau').style.setProperty('--k',K*100+'%');{const g=$('#greep'),o=T>5.95;if(g.o!==o){g.o=o;g.style.pointerEvents=o?'auto':'none';g.tabIndex=o?0:-1}if(o){
+ const x=K*BW, midden=clamp(x,5,BW-5), knop=clamp(x,90,BW-90);
+ g.style.setProperty('--knop-offset',(knop-midden)+'px');
+ const afstand=Math.min(x,BW-x);
+ g.style.setProperty('--rand',clamp(1-afstand/60));
+ g.style.setProperty('--lijn',clamp((afstand-90)/100));
+ g.classList.toggle('uiteinde',K===0||K===1);
+ g.setAttribute('aria-valuenow',Math.round(clamp(K)*100));
+ }}$('#saai').style.visibility=K>.001?'visible':'hidden';$('#greep').style.opacity=T>5.98?glad(T,5.98,6.1):0
  $$('.t').forEach((s,n)=>{const o=n==doelS&&af<(n==6?.56:.34);s.classList.toggle('op',o);s.classList.toggle('na',doelS>n)})
  $('#echt').style.opacity=T<1?1-k:T>5.7?1:0;$('#echt').style.visibility=T>.98&&T<5.7?'hidden':'';$('#hint').style.opacity=1-glad(T,.03,.2);if(film)T>.5&&T<2.2?!rust&&$('#film').paused&&$('#film').play().catch(()=>{}):$('#film').pause()
  const tv=T>2.7&&T<3.6?'w':T>3.6&&T<4.6?'m':'-';if(tv!=tabVan){tabVan=tv;tab3=tv=='w'?0:-1;$$('#widgets button,#briefje div').forEach(b=>b.tabIndex=tab3);$$('#mappen button').forEach(b=>b.tabIndex=tv=='m'?0:-1)}
@@ -150,7 +281,7 @@ let weerAan=0;const wolkje=(()=>{const c=document.createElement('canvas');c.widt
 const kracht=()=>doelS==0||T<1?(weerAan?1-glad(T,.15,.5):0):T>5?glad(T,6.1,6.38):glad(T,2.75,2.95)*(1-glad(T,3.35,3.6))
 function weerbeeld(x,nu,a){const M=new DOMMatrix($('#bureau').style.transform),vol=T>2&&T<5,dt=dtNu;x.save()
  // op het bureaublad zelf valt het weer alleen binnen het scherm, en niet op het saaie deel
- if(!vol){x.save();x.transform(M.a,M.b,M.c,M.d,M.e,M.f);x.beginPath();x.roundRect(0,0,BW,BH,52);x.restore();x.clip();x.save();x.transform(M.a,M.b,M.c,M.d,M.e,M.f);x.beginPath();x.moveTo(kNu*BW,0);x.lineTo(BW,0);x.lineTo(BW,BH);x.lineTo((kNu-.06)*BW,BH);x.closePath();x.restore();x.clip()}
+ if(!vol){x.save();x.transform(M.a,M.b,M.c,M.d,M.e,M.f);x.beginPath();x.roundRect(0,0,BW,BH,52);x.restore();x.clip();x.save();x.transform(M.a,M.b,M.c,M.d,M.e,M.f);x.beginPath();x.moveTo(kNu*BW,0);x.lineTo(BW,0);x.lineTo(BW,BH);x.lineTo(kNu*BW,BH);x.closePath();x.restore();x.clip()}
  const P=M.transformPoint(new DOMPoint(0,0)),bx=vol?0:P.x-20,by=vol?0:P.y-10,bw=vol?vw:BW*S+40,bh=vol?vh:BH*S+30,sch=vol?clamp(vh/815,.45,1.15):clamp(S*2.6,.3,1),n=[tel?4:5,14,140,110][weerNu]*(vol||weerNu<2?1:.55)|0
  while(vlok.length<n)vlok.push(weerNu?[Math.random(),Math.random(),.5+Math.random(),0,0]:[(vlok.length+Math.random()*.4)/n*1.3-.15,vlok.length*.37%1,.7+Math.random()*.5,0,0])
  if(weerNu==0)vlok.forEach(v=>{v[0]+=dt*.013*v[2];if(v[0]>1.2)v[0]=-.25;const b=(tel?150:270)*v[2]*sch,h=b*.52,X=bx+v[0]*bw+v[3],Y=by+(vol?.8+v[1]*.16:.1+v[1]*.24)*bh+v[4],dx=X-px,dy=Y-py,ver=Math.hypot(dx,dy),duw=px>=0&&ver<b*.8?(1-ver/(b*.8))*900*dt:0;v[3]+=dx/(ver||1)*duw-v[3]*dt*.9;v[4]+=dy/(ver||1)*duw-v[4]*dt*.9;x.globalAlpha=a*.93;x.drawImage(wolkje,X-b/2,Y-h/2,b,h)})
@@ -187,7 +318,14 @@ let slok=0;const vul=()=>{const h=[0,.33,.66,1][slok],tekst=[L('Everything is fr
 if(!rust&&'IntersectionObserver' in window){document.documentElement.classList.add('js');const o=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zie');o.unobserve(e.target)}}),{rootMargin:'0px 0px -12% 0px'});$$('main>section h2,main>section .groot,#download .links>*:not(h2),#venster,#toon,.stappen li,#lijst li,#uitleg,#hulp details,#beker,#koffie .knop').forEach(e=>{e.style.setProperty('--w',[...e.parentNode.children].indexOf(e)*60+'ms');e.classList.add('komt');o.observe(e)})}
 // de voet ligt onder de pagina en komt tevoorschijn
 $('footer').addEventListener('focusin',()=>scrollTo(0,document.body.scrollHeight))
-$$('#blokjes button').forEach((b,n)=>b.onclick=()=>{b.animate([{translate:'0 0'},{translate:'0 -70px',rotate:n%2?'14deg':'-14deg',easing:'ease-in'},{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],{duration:750,easing:'ease-out'});boven(b,[L('Hi.','Hoi.'),L('Sleep tight, owl.','Slaap lekker, uil.'),L('Woof.','Kef.'),L('Fries!','Friet!'),L('Blue? No thanks.','Blauw? Nee hoor.'),'Boing.'][n])})
+$$('#blokjes button').forEach((b,n)=>b.onclick=()=>{b.animate([{translate:'0 0'},{translate:'0 -70px',rotate:n%2?'14deg':'-14deg',easing:'ease-in'},{translate:'0 0'},{translate:'0 -18px'},{translate:'0 0'}],{duration:750,easing:'ease-out'});boven(b,[
+ L('All your apps in one place.','Al je apps op één plek.'),
+ L('Give your wallpaper some life.','Laat je achtergrond bewegen.'),
+ L('Give your cursor a trail.','Geef je cursor een spoor.'),
+ L('Put useful widgets on your desktop.','Zet handige widgets op je bureaublad.'),
+ L('Give your folders their own look.','Geef je mappen een eigen stijl.'),
+ L('Arrange your Dock your way.','Deel je Dock zelf in.')
+ ][n])})
 // ---------- uitleg: elke app laat zichzelf zien ----------
 {const U=$('#uitleg'),scherm=$('#u-scherm'),hand=$('#u-hand'),tegels=$('#u-tegels'),stapT=$('#u-stap'),film2=$('#u-film'),rijtjes=$$('#lijst li');let beurt=0,nuI=-1,ziet=0,zelf=0
 const plaatjes=[['b/k-uil.webp','b/k-orbit.webp','b/k-gat.webp'],['b/c-snoep.webp','b/c-goud.webp','b/c-neon.webp'],['weer','timer','notitie'],['b/f3.webp','b/f5.webp','b/f8.webp'],docks.slice(1).map(d=>`linear-gradient(100deg,${d[1]},${d[2]})`)]
