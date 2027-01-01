@@ -216,7 +216,7 @@ dockElement.onclick=e=>{
   if(nu<dans)return
   dans=nu+dansDuur
   if(e.isTrusted&&geluidAan&&!document.hidden){
-   dansGeluid=new Audio('b/geluid/dans.mp3')
+   dansGeluid=new Audio('b/geluid/dans.mp3?2')
    dansGeluid.play().catch(()=>{})
   }
  }else if(e.isTrusted)speelGeluid(variant('dock'))
