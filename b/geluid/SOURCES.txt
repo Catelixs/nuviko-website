@@ -3,4 +3,4 @@ Sounds used on this site
 - knop-*, dock-*, rad, winst: Kenney, Interface Sounds (CC0), see LICENSE.txt. dock-2 is dock-1 played a bit higher.
 - regen-lus: "Rain.ogg", Wikimedia Commons, public domain. Cut into a seamless 7-second loop.
 - schenk-1, schenk-2, schenk-3: "Water | Sound Effect |" by Shihabul Islam Fahim on YouTube, cut into three parts that follow each other.
-- dans: drop_002 and tick_004 by Kenney, Interface Sounds (CC0), arranged as a five-second effect.
+- dans: previously used five-second clip from https://youtu.be/ZtiQk-vqmBA. Licence not independently verified.

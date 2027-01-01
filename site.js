@@ -238,7 +238,7 @@ dockElement.onclick=e=>{
   if(nu<dans)return
   dans=nu+dansDuur
   if(e.isTrusted&&geluidAan&&!document.hidden){
-   dansGeluid=new Audio('b/geluid/dans.mp3?2')
+   dansGeluid=new Audio('b/geluid/dans.mp3?3')
    dansGeluid.play().catch(()=>{})
   }
  }else if(e.isTrusted)speelGeluid(variant('dock'))
@@ -452,7 +452,7 @@ $('#saai .dock').addEventListener('click',e=>{const q=e.target.closest('img');if
 // het Dock bij 'Liever los?': klikken laat een icoon wippen, de muzieknoot laat alles vijf seconden dansen
 let uDans=0
 $('#u-dock').addEventListener('click',e=>{const q=e.target.closest('img');if(!q)return;const nu=performance.now(),alle=[...$('#u-dock').children],n=alle.indexOf(q)
- if(n===5){if(nu<uDans)return;uDans=nu+dansDuur;if(e.isTrusted&&geluidAan&&!document.hidden){dansGeluid?.pause();dansGeluid=new Audio('b/geluid/dans.mp3?2');dansGeluid.play().catch(()=>{})}
+ if(n===5){if(nu<uDans)return;uDans=nu+dansDuur;if(e.isTrusted&&geluidAan&&!document.hidden){dansGeluid?.pause();dansGeluid=new Audio('b/geluid/dans.mp3?3');dansGeluid.play().catch(()=>{})}
   if(!rust)alle.forEach((x,k)=>x.animate([...Array(26)].map((_,f)=>({transform:`translateY(${-Math.max(0,Math.sin(f*1.15-k*.75))*22}%) rotate(${Math.sin(f*2.6+k*1.9)*7}deg)`})),{duration:dansDuur,easing:'linear'}))}
  else{if(e.isTrusted)speelGeluid(variant('dock'));if(!rust)q.animate([{transform:'none'},{transform:'translateY(-30%)'},{transform:'none'},{transform:'translateY(-12%)'},{transform:'none'}],{duration:700,easing:'ease-out'})}})
 // laat zien dat een widget geluid maakt
